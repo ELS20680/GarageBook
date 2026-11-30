@@ -4,6 +4,7 @@
 //
 
 import Foundation
+import UIKit
 
 /// The kind of vehicle the user owns.
 enum VehicleType: String, Codable, CaseIterable, Identifiable {
@@ -19,10 +20,15 @@ enum VehicleType: String, Codable, CaseIterable, Identifiable {
         }
     }
 
+    /// Newer iOS versions have a real motorcycle symbol; older ones fall back to the scooter.
+    private static let motorcycleSymbol: String = {
+        ["motorcycle.fill", "motorcycle"].first { UIImage(systemName: $0) != nil } ?? "scooter"
+    }()
+
     var systemImage: String {
         switch self {
         case .car: return "car.fill"
-        case .motorcycle: return "scooter"
+        case .motorcycle: return Self.motorcycleSymbol
         }
     }
 }
