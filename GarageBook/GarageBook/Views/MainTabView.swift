@@ -1,0 +1,36 @@
+//
+//  MainTabView.swift
+//  GarageBook
+//
+//  The app's main navigation: one tab per feature.
+//
+
+import SwiftUI
+import SwiftData
+
+struct MainTabView: View {
+    @Environment(\.modelContext) private var modelContext
+
+    var body: some View {
+        TabView {
+            VehicleListView(context: modelContext)
+                .tabItem { Label("Garage", systemImage: "car.fill") }
+
+            ServicesTabView()
+                .tabItem { Label("Services", systemImage: "wrench.and.screwdriver.fill") }
+
+            CostsTabView()
+                .tabItem { Label("Costs", systemImage: "chart.bar.xaxis") }
+
+            RemindersTabView()
+                .tabItem { Label("Reminders", systemImage: "bell.badge.fill") }
+        }
+        .tint(Color.gbAccent)
+        .preferredColorScheme(.dark)
+    }
+}
+
+#Preview {
+    MainTabView()
+        .modelContainer(SampleData.previewContainer)
+}
