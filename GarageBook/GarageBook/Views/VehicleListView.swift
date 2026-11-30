@@ -12,6 +12,8 @@ import SwiftData
 @MainActor
 struct VehicleListView: View {
     @State private var vm: VehicleListViewModel
+    /// Used by the vehicle detail screen to add services and open a service record.
+    @State private var serviceVM: ServiceListViewModel
     @State private var presentingAdd = false
     @State private var editingVehicle: Vehicle?
     @State private var vehicleToDelete: Vehicle?
@@ -19,6 +21,9 @@ struct VehicleListView: View {
     init(context: ModelContext) {
         _vm = State(initialValue: VehicleListViewModel(
             repo: SwiftDataVehicleRepository(context: context)
+        ))
+        _serviceVM = State(initialValue: ServiceListViewModel(
+            repo: SwiftDataServiceRecordRepository(context: context)
         ))
     }
 
@@ -61,7 +66,10 @@ struct VehicleListView: View {
             .background(Color.gbBackground)
             .navigationTitle("Garage")
             .navigationDestination(for: Vehicle.self) { vehicle in
-                VehicleDetailView(vehicle: vehicle, vm: vm)
+                VehicleDetailView(vehicle: vehicle, vm: vm, serviceVM: serviceVM)
+            }
+            .navigationDestination(for: ServiceRecord.self) { record in
+                ServiceRecordDetailView(record: record, vm: serviceVM)
             }
             .searchable(text: $model.query, prompt: "Search name, make or model")
             .task(id: model.query) {

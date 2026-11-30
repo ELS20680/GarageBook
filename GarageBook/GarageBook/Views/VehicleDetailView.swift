@@ -9,8 +9,10 @@ import SwiftUI
 struct VehicleDetailView: View {
     let vehicle: Vehicle
     let vm: VehicleListViewModel
+    let serviceVM: ServiceListViewModel
 
     @State private var editing = false
+    @State private var addingService = false
 
     /// The 5 most recent service records, newest first.
     private var recentRecords: [ServiceRecord] {
@@ -35,17 +37,30 @@ struct VehicleDetailView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("Recent services")
-                        .font(.gbHeadline)
+                    HStack {
+                        Text("Recent services")
+                            .font(.gbHeadline)
+                        Spacer()
+                        Button {
+                            serviceVM.reload()   // refresh the vehicle list used by the form
+                            addingService = true
+                        } label: {
+                            Label("Add service", systemImage: "plus.circle.fill")
+                                .font(.subheadline.weight(.semibold))
+                        }
+                    }
 
                     if recentRecords.isEmpty {
-                        Text("No service records yet.")
+                        Text("No service records yet. Tap Add service to log the first one.")
                             .foregroundStyle(Color.gbSecondaryText)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .gbCard(padding: 14)
                     } else {
                         ForEach(recentRecords) { record in
-                            recordRow(record)
+                            NavigationLink(value: record) {
+                                recordRow(record)
+                            }
+                            .buttonStyle(.plain)
                         }
                     }
                 }
@@ -58,6 +73,11 @@ struct VehicleDetailView: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button("Edit") { editing = true }
+            }
+        }
+        .sheet(isPresented: $addingService) {
+            ServiceRecordFormView(mode: .add(defaultVehicle: vehicle), vehicles: serviceVM.vehicles) { draft in
+                try serviceVM.add(draft)
             }
         }
         .sheet(isPresented: $editing) {
