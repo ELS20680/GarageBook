@@ -5,7 +5,7 @@
 
 import SwiftUI
 
-/// Shows the vehicle's photo, or an icon for its type when there is no photo.
+/// Shows the vehicle's photo, or an teal gradient with its type icon when there is no photo.
 struct VehiclePhotoView: View {
     let photoData: Data?
     let type: VehicleType
@@ -19,14 +19,14 @@ struct VehiclePhotoView: View {
                     .scaledToFill()
             } else {
                 Image(systemName: type.systemImage)
-                    .font(.title2)
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: size * 0.4, weight: .semibold))
+                    .foregroundStyle(Color.gbOnAccent)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(.quaternary)
+                    .background(GBStyle.accentGradient)
             }
         }
         .frame(width: size, height: size)
-        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .clipShape(RoundedRectangle(cornerRadius: size * 0.24, style: .continuous))
         .accessibilityHidden(true)
     }
 }

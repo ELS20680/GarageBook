@@ -32,9 +32,15 @@ struct VehicleListView: View {
                 }
 
                 ForEach(model.items) { vehicle in
-                    NavigationLink(value: vehicle) {
+                    // Hidden link so the card has no default chevron.
+                    ZStack {
+                        NavigationLink(value: vehicle) { EmptyView() }
+                            .opacity(0)
                         VehicleRowView(vehicle: vehicle)
                     }
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
                     .swipeActions(edge: .trailing) {
                         Button(role: .destructive) {
                             vehicleToDelete = vehicle
@@ -50,6 +56,9 @@ struct VehicleListView: View {
                     }
                 }
             }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .background(Color.gbBackground)
             .navigationTitle("Garage")
             .navigationDestination(for: Vehicle.self) { vehicle in
                 VehicleDetailView(vehicle: vehicle, vm: vm)

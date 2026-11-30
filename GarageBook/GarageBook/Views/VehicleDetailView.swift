@@ -5,7 +5,7 @@
 
 import SwiftUI
 
-/// Everything about one vehicle: info, totals and its latest services.
+/// Everything about one vehicle: a hero header, key numbers and its latest services.
 struct VehicleDetailView: View {
     let vehicle: Vehicle
     let vm: VehicleListViewModel
@@ -18,48 +18,41 @@ struct VehicleDetailView: View {
     }
 
     var body: some View {
-        List {
-            Section {
-                HStack(spacing: 16) {
-                    VehiclePhotoView(photoData: vehicle.photoData, type: vehicle.type, size: 80)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(vehicle.fullName).font(.title3.bold())
-                        Text(vehicle.type.displayName).foregroundStyle(.secondary)
-                    }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                hero
+
+                HStack(spacing: 12) {
+                    StatTile(title: "Mileage",
+                             value: "\(vehicle.currentMileage.formatted()) km",
+                             systemImage: "speedometer")
+                    StatTile(title: "Records",
+                             value: "\(vehicle.serviceRecords.count)",
+                             systemImage: "wrench.and.screwdriver.fill")
+                    StatTile(title: "Spent",
+                             value: vehicle.totalSpent.formatted(.currency(code: "CAD")),
+                             systemImage: "dollarsign.circle.fill")
                 }
-            }
 
-            Section("Overview") {
-                LabeledContent("Mileage", value: "\(vehicle.currentMileage.formatted()) km")
-                LabeledContent("Service records", value: "\(vehicle.serviceRecords.count)")
-                LabeledContent("Total spent",
-                               value: vehicle.totalSpent.formatted(.currency(code: "CAD")))
-            }
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Recent services")
+                        .font(.gbHeadline)
 
-            Section("Recent services") {
-                if recentRecords.isEmpty {
-                    Text("No service records yet.")
-                        .foregroundStyle(.secondary)
-                } else {
-                    ForEach(recentRecords) { record in
-                        HStack {
-                            Image(systemName: record.category.systemImage)
-                                .frame(width: 28)
-                                .foregroundStyle(.tint)
-                            VStack(alignment: .leading) {
-                                Text(record.title)
-                                Text(record.date.formatted(date: .abbreviated, time: .omitted))
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            Text(record.cost.formatted(.currency(code: "CAD")))
-                                .foregroundStyle(.secondary)
+                    if recentRecords.isEmpty {
+                        Text("No service records yet.")
+                            .foregroundStyle(Color.gbSecondaryText)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .gbCard(padding: 14)
+                    } else {
+                        ForEach(recentRecords) { record in
+                            recordRow(record)
                         }
                     }
                 }
             }
+            .padding(16)
         }
+        .background(Color.gbBackground.ignoresSafeArea())
         .navigationTitle(vehicle.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -72,5 +65,69 @@ struct VehicleDetailView: View {
                 try vm.update(vehicle, with: draft)
             }
         }
+    }
+
+    // MARK: - Pieces
+
+    /// Big photo (or gradient) with the vehicle's name on top.
+    private var hero: some View {
+        ZStack(alignment: .bottomLeading) {
+            Group {
+                if let data = vehicle.photoData, let uiImage = UIImage(data: data) {
+                    Image(uiImage: uiImage)
+                        .resizable()
+                        .scaledToFill()
+                } else {
+                    GBStyle.accentGradient
+                        .overlay(
+                            Image(systemName: vehicle.type.systemImage)
+                                .font(.system(size: 72, weight: .semibold))
+                                .foregroundStyle(Color.gbOnAccent.opacity(0.35))
+                        )
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 220)
+            .clipped()
+
+            LinearGradient(colors: [.clear, .black.opacity(0.65)],
+                           startPoint: .center, endPoint: .bottom)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(vehicle.fullName)
+                    .font(.gbTitle)
+                    .foregroundStyle(.white)
+                Text(vehicle.type.displayName)
+                    .font(.subheadline)
+                    .foregroundStyle(.white.opacity(0.85))
+            }
+            .padding(16)
+        }
+        .frame(height: 220)
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+    }
+
+    private func recordRow(_ record: ServiceRecord) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: record.category.systemImage)
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(.white)
+                .frame(width: 36, height: 36)
+                .background(record.category.color, in: Circle())
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(record.title)
+                    .font(.system(.subheadline, design: .rounded, weight: .semibold))
+                Text(record.date.formatted(date: .abbreviated, time: .omitted))
+                    .font(.caption)
+                    .foregroundStyle(Color.gbSecondaryText)
+            }
+
+            Spacer()
+
+            Text(record.cost.formatted(.currency(code: "CAD")))
+                .font(.system(.subheadline, design: .monospaced, weight: .bold))
+        }
+        .gbCard(padding: 12)
     }
 }
