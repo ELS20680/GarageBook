@@ -62,8 +62,9 @@ struct VehicleFormView: View {
                         }
                     }
                 }
+                .listRowBackground(Color.gbCard)
 
-                Section("Vehicle") {
+                Section {
                     Picker("Type", selection: $draft.type) {
                         ForEach(VehicleType.allCases) { type in
                             Text(type.displayName).tag(type)
@@ -71,14 +72,17 @@ struct VehicleFormView: View {
                     }
                     .pickerStyle(.segmented)
 
-                    TextField("Name (e.g. Daily Driver)", text: $draft.name)
-                    TextField("Make (e.g. Honda)", text: $draft.make)
-                    TextField("Model (e.g. Civic)", text: $draft.model)
-                    TextField("Year", value: $draft.year, format: .number.grouping(.never))
-                        .keyboardType(.numberPad)
-                    TextField("Mileage (km)", value: $draft.currentMileage, format: .number.grouping(.never))
-                        .keyboardType(.numberPad)
+                    FormTextRow(label: "Name", prompt: "e.g. Daily Driver", text: $draft.name)
+                    FormTextRow(label: "Make", prompt: "e.g. Honda", text: $draft.make)
+                    FormTextRow(label: "Model", prompt: "e.g. Civic", text: $draft.model)
+                    FormNumberRow(label: "Year", prompt: "e.g. 2018", value: $draft.year)
+                    FormNumberRow(label: "Mileage", prompt: "e.g. 45000", unit: "km", value: $draft.currentMileage)
+                } header: {
+                    Text("Vehicle details")
+                } footer: {
+                    Text("Name is how the vehicle appears in your Garage. All fields are required except the mileage, which can start at 0.")
                 }
+                .listRowBackground(Color.gbCard)
 
                 if let saveError {
                     Section("Could not save") {
@@ -87,6 +91,8 @@ struct VehicleFormView: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(Color.gbBackground)
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

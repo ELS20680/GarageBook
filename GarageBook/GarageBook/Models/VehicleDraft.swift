@@ -30,7 +30,7 @@ struct VehicleDraft {
     var name = ""
     var make = ""
     var model = ""
-    var year = Calendar.current.component(.year, from: .now)
+    var year = 0   // empty until the user types it, so the form shows the hint
     var type: VehicleType = .car
     var currentMileage = 0
     var photoData: Data?
