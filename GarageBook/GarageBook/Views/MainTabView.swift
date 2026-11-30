@@ -16,7 +16,7 @@ struct MainTabView: View {
             VehicleListView(context: modelContext)
                 .tabItem { Label("Garage", systemImage: "car.fill") }
 
-            ServicesTabView()
+            ServicesTabView(context: modelContext)
                 .tabItem { Label("Services", systemImage: "wrench.and.screwdriver.fill") }
 
             CostsTabView()
