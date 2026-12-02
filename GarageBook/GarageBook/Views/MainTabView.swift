@@ -22,11 +22,17 @@ struct MainTabView: View {
             CostsTabView(context: modelContext)
                 .tabItem { Label("Costs", systemImage: "chart.bar.xaxis") }
 
-            RemindersTabView()
+            RemindersTabView(context: modelContext)
                 .tabItem { Label("Reminders", systemImage: "bell.badge.fill") }
         }
         .tint(Color.gbAccent)
         .preferredColorScheme(.dark)
+        .task {
+            // Start of the app: show notifications while open, and re-schedule all reminders.
+            NotificationService.shared.install()
+            let vm = RemindersViewModel(repo: SwiftDataServiceRecordRepository(context: modelContext))
+            await vm.refresh()
+        }
     }
 }
 
