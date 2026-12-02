@@ -64,6 +64,16 @@ final class VehicleListViewModel {
         reload()
     }
 
+    /// Quick odometer update from the vehicle screen. Throws, so the sheet can show the error.
+    func updateMileage(of vehicle: Vehicle, to mileage: Int) throws {
+        guard mileage >= vehicle.currentMileage else {
+            throw VehicleError.mileageDecreased(current: vehicle.currentMileage)
+        }
+        var draft = VehicleDraft(vehicle: vehicle)
+        draft.currentMileage = mileage
+        try update(vehicle, with: draft)
+    }
+
     /// delete is called from the list (no form open), so it reports errors itself.
     func delete(_ vehicle: Vehicle) {
         do {

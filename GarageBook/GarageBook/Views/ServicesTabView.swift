@@ -53,28 +53,20 @@ struct ServicesTabView: View {
                     .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
                 }
 
-                ForEach(model.liveItems) { record in
-                    // Hidden link so the card has no default chevron.
-                    ZStack {
-                        NavigationLink(value: record) { EmptyView() }
-                            .opacity(0)
-                        ServiceRecordRowView(record: record)
+                if model.sort.groupsByMonth {
+                    // Sorted by date: one section per month, with what that month cost.
+                    ForEach(ServiceMonthGroup.groups(from: model.liveItems, oldestFirst: model.sort == .oldest)) { group in
+                        Section {
+                            ForEach(group.records) { record in
+                                serviceRow(record)
+                            }
+                        } header: {
+                            MonthHeader(title: group.title, total: group.total)
+                        }
                     }
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
-                    .swipeActions(edge: .trailing) {
-                        Button(role: .destructive) {
-                            recordToDelete = record
-                        } label: {
-                            Label("Delete", systemImage: "trash")
-                        }
-                        Button {
-                            editingRecord = record
-                        } label: {
-                            Label("Edit", systemImage: "pencil")
-                        }
-                        .tint(.blue)
+                } else {
+                    ForEach(model.liveItems) { record in
+                        serviceRow(record)
                     }
                 }
             }
@@ -135,6 +127,32 @@ struct ServicesTabView: View {
     }
 
     // MARK: - Pieces
+
+    /// One service card with its swipe actions.
+    private func serviceRow(_ record: ServiceRecord) -> some View {
+        // Hidden link so the card has no default chevron.
+        ZStack {
+            NavigationLink(value: record) { EmptyView() }
+                .opacity(0)
+            ServiceRecordRowView(record: record)
+        }
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
+        .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+        .swipeActions(edge: .trailing) {
+            Button(role: .destructive) {
+                recordToDelete = record
+            } label: {
+                Label("Delete", systemImage: "trash")
+            }
+            Button {
+                editingRecord = record
+            } label: {
+                Label("Edit", systemImage: "pencil")
+            }
+            .tint(.blue)
+        }
+    }
 
     private var sortMenu: some View {
         Menu {

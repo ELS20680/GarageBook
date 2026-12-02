@@ -12,6 +12,7 @@ enum VehicleError: LocalizedError {
     case missingModel
     case invalidYear
     case negativeMileage
+    case mileageDecreased(current: Int)
 
     var errorDescription: String? {
         switch self {
@@ -20,6 +21,7 @@ enum VehicleError: LocalizedError {
         case .missingModel: "Please enter the model (for example Civic)."
         case .invalidYear: "Please enter a valid year."
         case .negativeMileage: "Mileage cannot be negative."
+        case .mileageDecreased(let current): "The odometer can't go down. It is already at \(current.formatted()) km."
         }
     }
 }
