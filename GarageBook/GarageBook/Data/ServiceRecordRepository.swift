@@ -17,6 +17,10 @@ protocol ServiceRecordRepository {
     func add(_ draft: ServiceRecordDraft) throws                                    // Create
     func update(_ record: ServiceRecord, with draft: ServiceRecordDraft) throws     // Update
     func delete(_ record: ServiceRecord) throws                                     // Delete
+    // Reminders added by hand
+    func fetchManualReminders() throws -> [Reminder]
+    func addReminder(_ draft: ReminderDraft) throws
+    func deleteReminder(id: PersistentIdentifier) throws
 }
 
 // MARK: - SwiftData implementation
@@ -94,6 +98,32 @@ final class SwiftDataServiceRecordRepository: ServiceRecordRepository {
 
     func delete(_ record: ServiceRecord) throws {
         context.delete(record)   // its parts are deleted too (cascade rule)
+        try saveChanges()
+    }
+
+    // MARK: - Manual reminders
+
+    func fetchManualReminders() throws -> [Reminder] {
+        try context.fetch(FetchDescriptor<Reminder>())
+    }
+
+    func addReminder(_ draft: ReminderDraft) throws {
+        let clean = try draft.validated()
+        guard let vehicle = clean.vehicle else { throw ReminderError.missingVehicle }
+        let reminder = Reminder(
+            title: clean.title,
+            category: clean.category,
+            dueDate: clean.hasDate ? clean.date : nil,
+            dueMileage: clean.hasMileage ? clean.mileage : nil
+        )
+        context.insert(reminder)
+        reminder.vehicle = vehicle
+        try saveChanges()
+    }
+
+    func deleteReminder(id: PersistentIdentifier) throws {
+        guard let reminder = context.model(for: id) as? Reminder else { return }
+        context.delete(reminder)
         try saveChanges()
     }
 

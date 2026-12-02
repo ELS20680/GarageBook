@@ -27,3 +27,7 @@ Secrets.plist
 
 # Private team planning notes (not part of the project)
 team-notes/
+
+# Gemini API key (never commit)
+GarageBook/GarageBook/Secrets.plist
+Secrets.xcconfig

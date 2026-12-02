@@ -83,17 +83,27 @@ final class ServiceListViewModel {
         vehicleFilter = nil
     }
 
+    /// Keeps the scheduled notifications in line with the records after every change.
+    private func syncReminders() {
+        guard let all = try? repo.fetchRecords(query: "", category: nil, vehicle: nil, sort: .newest) else { return }
+        let manual = (try? repo.fetchManualReminders()) ?? []
+        let items = ReminderCalculator.items(from: all, manual: manual)
+        Task { await NotificationService.shared.sync(items) }
+    }
+
     // MARK: - User actions
 
     /// add and update throw, so the form can show the error and keep what the user typed.
     func add(_ draft: ServiceRecordDraft) throws {
         try repo.add(draft)
         reload()
+        syncReminders()
     }
 
     func update(_ record: ServiceRecord, with draft: ServiceRecordDraft) throws {
         try repo.update(record, with: draft)
         reload()
+        syncReminders()
     }
 
     /// delete is called from the list (no form open), so it reports errors itself.
@@ -101,6 +111,7 @@ final class ServiceListViewModel {
         do {
             try repo.delete(record)
             reload()
+            syncReminders()
         } catch {
             errorMessage = "Could not delete the service: \(error.localizedDescription)"
         }

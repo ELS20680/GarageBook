@@ -15,6 +15,7 @@ struct GarageBookApp: App {
             Vehicle.self,
             ServiceRecord.self,
             Part.self,
+            Reminder.self,
         ])
         let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
 
