@@ -26,6 +26,8 @@ struct ServiceRecordFormView: View {
     @State private var pickerItem: PhotosPickerItem?
     @State private var scanItem: PhotosPickerItem?
     @State private var scanVM: InvoiceScanViewModel
+    /// The "What service did you do?" button the user tapped (nil until one is tapped).
+    @State private var quickPick: ServiceCategory?
     @State private var saveError: String?
 
     init(mode: Mode, vehicles: [Vehicle],
@@ -54,6 +56,10 @@ struct ServiceRecordFormView: View {
         NavigationStack {
             Form {
                 scanSection
+
+                if case .add = mode {
+                    quickPickSection
+                }
 
                 Section {
                     Picker("Vehicle", selection: $draft.vehicle) {
@@ -92,7 +98,9 @@ struct ServiceRecordFormView: View {
                 } header: {
                     Text("Next service")
                 } footer: {
-                    Text("Used by the Reminders tab. Turn on one or both.")
+                    Text(quickPick == nil
+                         ? "Used by the Reminders tab. Turn on one or both."
+                         : "Suggested from the service type. Change it if you like.")
                 }
                 .listRowBackground(Color.gbCard)
 
@@ -158,6 +166,8 @@ struct ServiceRecordFormView: View {
                 // When adding, start from the chosen vehicle's current mileage.
                 if case .add = mode, draft.mileage == (oldVehicle?.currentMileage ?? 0) {
                     draft.mileage = newVehicle?.currentMileage ?? 0
+                    // The suggested next mileage depends on the current one.
+                    if quickPick != nil { draft.applySuggestedNextService() }
                 }
             }
         }
@@ -194,6 +204,51 @@ struct ServiceRecordFormView: View {
             Text("Choose a photo of an invoice or receipt. Gemini reads it and fills in the form below. You can change anything before saving.")
         }
         .listRowBackground(Color.gbCard)
+    }
+
+    /// "What service did you do?": one tap fills in the title and suggests the next service.
+    private var quickPickSection: some View {
+        Section {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
+                ForEach(ServiceCategory.allCases) { category in
+                    Button {
+                        pickQuick(category)
+                    } label: {
+                        VStack(spacing: 6) {
+                            Image(systemName: category.systemImage)
+                                .font(.title3.weight(.semibold))
+                            Text(category.quickLabel)
+                                .font(.footnote.weight(.semibold))
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 64)
+                        .foregroundStyle(quickPick == category ? Color.gbOnAccent : Color.primary)
+                        .background(
+                            quickPick == category ? Color.gbAccent : Color.gbBackground,
+                            in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(quickPick == category ? .isSelected : [])
+                }
+            }
+            .padding(.vertical, 4)
+        } header: {
+            Text("What service did you do?")
+        } footer: {
+            Text("Tap one to fill in the title and suggest when the next one is due.")
+        }
+        .listRowBackground(Color.gbCard)
+        .sensoryFeedback(.selection, trigger: quickPick)
+    }
+
+    private func pickQuick(_ category: ServiceCategory) {
+        let previousTitle = quickPick?.quickTitle
+        if draft.title.isEmpty || draft.title == previousTitle {
+            draft.title = category.quickTitle
+        }
+        draft.category = category
+        quickPick = category
+        draft.applySuggestedNextService()
     }
 
     private var partsSection: some View {
@@ -254,6 +309,11 @@ struct ServiceRecordFormView: View {
             guard let data = try? await item.loadTransferable(type: Data.self) else { return }
             if let result = await scanVM.scan(photo: data) {
                 draft.apply(result.invoice, photo: result.photo)
+                quickPick = draft.category == .other ? nil : draft.category
+                // Suggest the next service too, unless the invoice already gave one.
+                if !draft.hasNextDate && !draft.hasNextMileage {
+                    draft.applySuggestedNextService()
+                }
             }
         }
     }
