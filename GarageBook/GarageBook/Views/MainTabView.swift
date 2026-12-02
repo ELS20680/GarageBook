@@ -19,7 +19,7 @@ struct MainTabView: View {
             ServicesTabView(context: modelContext)
                 .tabItem { Label("Services", systemImage: "wrench.and.screwdriver.fill") }
 
-            CostsTabView()
+            CostsTabView(context: modelContext)
                 .tabItem { Label("Costs", systemImage: "chart.bar.xaxis") }
 
             RemindersTabView()
