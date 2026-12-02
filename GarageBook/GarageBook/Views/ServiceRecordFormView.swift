@@ -24,12 +24,17 @@ struct ServiceRecordFormView: View {
 
     @State private var draft: ServiceRecordDraft
     @State private var pickerItem: PhotosPickerItem?
+    @State private var scanItem: PhotosPickerItem?
+    @State private var scanVM: InvoiceScanViewModel
     @State private var saveError: String?
 
-    init(mode: Mode, vehicles: [Vehicle], onSave: @escaping (ServiceRecordDraft) throws -> Void) {
+    init(mode: Mode, vehicles: [Vehicle],
+         scanner: any InvoiceScanning = GeminiInvoiceService(),
+         onSave: @escaping (ServiceRecordDraft) throws -> Void) {
         self.mode = mode
         self.vehicles = vehicles
         self.onSave = onSave
+        _scanVM = State(initialValue: InvoiceScanViewModel(scanner: scanner))
         switch mode {
         case .add(let defaultVehicle):
             _draft = State(initialValue: ServiceRecordDraft(vehicle: defaultVehicle))
@@ -48,6 +53,8 @@ struct ServiceRecordFormView: View {
     var body: some View {
         NavigationStack {
             Form {
+                scanSection
+
                 Section {
                     Picker("Vehicle", selection: $draft.vehicle) {
                         Text("Choose…").tag(Vehicle?.none)
@@ -144,6 +151,9 @@ struct ServiceRecordFormView: View {
             .onChange(of: pickerItem) { _, newItem in
                 loadPhoto(from: newItem)
             }
+            .onChange(of: scanItem) { _, newItem in
+                scanInvoice(from: newItem)
+            }
             .onChange(of: draft.vehicle) { oldVehicle, newVehicle in
                 // When adding, start from the chosen vehicle's current mileage.
                 if case .add = mode, draft.mileage == (oldVehicle?.currentMileage ?? 0) {
@@ -151,6 +161,39 @@ struct ServiceRecordFormView: View {
                 }
             }
         }
+    }
+
+    /// "Scan invoice with AI": pick a photo, Gemini reads it, the form below is filled in for review.
+    private var scanSection: some View {
+        Section {
+            PhotosPicker(selection: $scanItem, matching: .images) {
+                Label("Scan an invoice with AI", systemImage: "sparkles")
+                    .fontWeight(.semibold)
+            }
+            .disabled(scanVM.isScanning)
+
+            switch scanVM.state {
+            case .idle:
+                EmptyView()
+            case .scanning:
+                HStack(spacing: 10) {
+                    ProgressView()
+                    Text("Reading the invoice…")
+                        .foregroundStyle(Color.gbSecondaryText)
+                }
+            case .success(let message):
+                Label(message, systemImage: "checkmark.circle.fill")
+                    .font(.footnote)
+                    .foregroundStyle(Color.gbAccent)
+            case .failure(let message):
+                Label(message, systemImage: "exclamationmark.triangle.fill")
+                    .font(.footnote)
+                    .foregroundStyle(Color(hex: 0xFF6B6B))
+            }
+        } footer: {
+            Text("Choose a photo of an invoice or receipt. Gemini reads it and fills in the form below. You can change anything before saving.")
+        }
+        .listRowBackground(Color.gbCard)
     }
 
     private var partsSection: some View {
@@ -198,6 +241,19 @@ struct ServiceRecordFormView: View {
             if let data = try? await item.loadTransferable(type: Data.self),
                let small = ImageCompressor.jpegData(from: data) {
                 draft.receiptPhotoData = small
+            }
+        }
+    }
+
+    /// Loads the invoice photo, sends it to the AI and fills in the draft with what comes back.
+    private func scanInvoice(from item: PhotosPickerItem?) {
+        guard let item else { return }
+        scanVM.reset()
+        Task {
+            defer { scanItem = nil }   // so the same photo can be picked again
+            guard let data = try? await item.loadTransferable(type: Data.self) else { return }
+            if let result = await scanVM.scan(photo: data) {
+                draft.apply(result.invoice, photo: result.photo)
             }
         }
     }
