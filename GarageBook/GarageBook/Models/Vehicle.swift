@@ -21,6 +21,10 @@ final class Vehicle {
     @Relationship(deleteRule: .cascade, inverse: \ServiceRecord.vehicle)
     var serviceRecords: [ServiceRecord] = []
 
+    /// Reminders added by hand. Deleting a vehicle also deletes them.
+    @Relationship(deleteRule: .cascade, inverse: \Reminder.vehicle)
+    var reminders: [Reminder] = []
+
     init(
         name: String,
         make: String,

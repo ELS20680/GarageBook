@@ -15,7 +15,7 @@ enum SampleData {
     static var previewContainer: ModelContainer {
         do {
             let container = try ModelContainer(
-                for: Vehicle.self, ServiceRecord.self, Part.self,
+                for: Vehicle.self, ServiceRecord.self, Part.self, Reminder.self,
                 configurations: ModelConfiguration(isStoredInMemoryOnly: true)
             )
             insert(into: container.mainContext)
