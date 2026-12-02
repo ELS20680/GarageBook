@@ -11,6 +11,7 @@ struct ServiceRecordDetailView: View {
     let vm: ServiceListViewModel
 
     @State private var editing = false
+    @State private var reminderError: String?
 
     var body: some View {
         ScrollView {
@@ -36,6 +37,10 @@ struct ServiceRecordDetailView: View {
                             infoRow("Mileage", "\(mileage.formatted()) km")
                         }
                     }
+                }
+
+                if record.nextServiceDate == nil && record.nextServiceMileage == nil {
+                    remindCard
                 }
 
                 if !record.parts.isEmpty {
@@ -83,6 +88,82 @@ struct ServiceRecordDetailView: View {
             ServiceRecordFormView(mode: .edit(record), vehicles: vm.vehicles) { draft in
                 try vm.update(record, with: draft)
             }
+        }
+    }
+
+    // MARK: - Reminder
+
+    /// What a one-tap reminder would be, or nil when this kind of service has no suggestion.
+    private var suggestedDraft: ServiceRecordDraft? {
+        var draft = ServiceRecordDraft(record: record)
+        draft.hasNextDate = false
+        draft.hasNextMileage = false
+        draft.applySuggestedNextService()
+        return (draft.hasNextDate || draft.hasNextMileage) ? draft : nil
+    }
+
+    /// "Next service": remind me in one tap, or customize.
+    private var remindCard: some View {
+        card {
+            Text("Next service")
+                .font(.gbHeadline)
+
+            if let suggestion = suggestedDraft {
+                Text("Get reminded when it's due. Suggested: \(suggestionText(for: suggestion)).")
+                    .font(.subheadline)
+                    .foregroundStyle(Color.gbSecondaryText)
+                HStack(spacing: 10) {
+                    Button {
+                        addReminder(suggestion)
+                    } label: {
+                        Label("Remind me", systemImage: "bell.badge.fill")
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(Color.gbAccent)
+                    .foregroundStyle(Color.gbOnAccent)
+
+                    Button("Customize") { editing = true }
+                        .buttonStyle(.bordered)
+                        .tint(Color.gbAccent)
+                }
+            } else {
+                Text("Get reminded when the next one is due.")
+                    .font(.subheadline)
+                    .foregroundStyle(Color.gbSecondaryText)
+                Button {
+                    editing = true
+                } label: {
+                    Label("Add a reminder", systemImage: "bell.badge")
+                }
+                .buttonStyle(.bordered)
+                .tint(Color.gbAccent)
+            }
+
+            if let reminderError {
+                Text(reminderError).font(.footnote).foregroundStyle(.red)
+            }
+        }
+        .sensoryFeedback(.success, trigger: record.nextServiceDate)
+        .sensoryFeedback(.success, trigger: record.nextServiceMileage)
+    }
+
+    private func suggestionText(for draft: ServiceRecordDraft) -> String {
+        var parts: [String] = []
+        if draft.hasNextDate {
+            parts.append(draft.nextDate.formatted(date: .abbreviated, time: .omitted))
+        }
+        if draft.hasNextMileage {
+            parts.append("at \(draft.nextMileage.formatted()) km")
+        }
+        return parts.joined(separator: " or ")
+    }
+
+    private func addReminder(_ draft: ServiceRecordDraft) {
+        do {
+            try vm.update(record, with: draft)
+            reminderError = nil
+        } catch {
+            reminderError = error.localizedDescription
         }
     }
 
