@@ -13,6 +13,8 @@ struct VehicleDetailView: View {
 
     @State private var editing = false
     @State private var addingService = false
+    @State private var updatingMileage = false
+    @State private var fuelingUp = false
 
     /// The 5 most recent service records, newest first.
     private var recentRecords: [ServiceRecord] {
@@ -34,6 +36,14 @@ struct VehicleDetailView: View {
                     StatTile(title: "Spent",
                              value: vehicle.totalSpent.formatted(.currency(code: "CAD")),
                              systemImage: "dollarsign.circle.fill")
+                }
+
+                HStack(spacing: 12) {
+                    quickAction("Update mileage", systemImage: "speedometer") { updatingMileage = true }
+                    quickAction("Fuel up", systemImage: "fuelpump.fill") {
+                        serviceVM.reload()
+                        fuelingUp = true
+                    }
                 }
 
                 VStack(alignment: .leading, spacing: 10) {
@@ -62,6 +72,22 @@ struct VehicleDetailView: View {
                             }
                             .buttonStyle(.plain)
                         }
+                        if vehicle.serviceRecords.count > recentRecords.count {
+                            NavigationLink {
+                                VehicleHistoryView(vehicle: vehicle)
+                            } label: {
+                                HStack {
+                                    Text("See all \(vehicle.serviceRecords.count) services")
+                                        .font(.subheadline.weight(.semibold))
+                                    Spacer()
+                                    Image(systemName: "chevron.right")
+                                        .font(.footnote.weight(.bold))
+                                }
+                                .foregroundStyle(Color.gbAccent)
+                                .gbCard(padding: 12)
+                            }
+                            .buttonStyle(.plain)
+                        }
                     }
                 }
             }
@@ -85,9 +111,31 @@ struct VehicleDetailView: View {
                 try vm.update(vehicle, with: draft)
             }
         }
+        .sheet(isPresented: $updatingMileage) {
+            UpdateMileageSheet(vehicle: vehicle) { mileage in
+                try vm.updateMileage(of: vehicle, to: mileage)
+            }
+        }
+        .sheet(isPresented: $fuelingUp) {
+            FuelUpSheet(vehicle: vehicle) { draft in
+                try serviceVM.add(draft)
+            }
+        }
+        .sensoryFeedback(.success, trigger: vehicle.currentMileage)
     }
 
     // MARK: - Pieces
+
+    private func quickAction(_ title: String, systemImage: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: systemImage)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.gbAccent)
+                .frame(maxWidth: .infinity)
+                .gbCard(padding: 12)
+        }
+        .buttonStyle(.plain)
+    }
 
     /// Big photo (or gradient) with the vehicle's name on top.
     private var hero: some View {
